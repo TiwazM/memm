@@ -324,7 +324,11 @@ prints 170 and 85 where the RAM is.
     once the modules are loaded.
 - **Only this core has it.** That is why `memm_find` exists: a program
   that wants to run everywhere carries a fallback.
-- **On a MEGA65 it has run on one R6, on two evenings** (2026-11-30 and
-  2026-12-01), the core loaded over JTAG and, the first of the two
-  builds, from a flash slot, the disk mounted with `MOUNT "MEMM.D81"`.
-  Not tried: a mount by the freezer, PAL, and a run of hours.
+- **On a MEGA65 it has run on one R6**, the core loaded over JTAG and,
+  the first of the two builds, from a flash slot, the disk mounted with
+  `MOUNT`. MEMM 1.0 on two evenings (2026-11-30 and 2026-12-01); MEMM 1.1
+  on 2026-12-02: the modules loaded, a module's own memory cleared and
+  kept over a reset (`ALREADY RESIDENT.`), `RELOAD`, and three kinds of
+  damage to what was resident found after a reset and loaded anew.
+  Not tried: a core without the extended memory on a real machine (Xemu
+  only), a mount by the freezer, PAL, and a run of hours.
