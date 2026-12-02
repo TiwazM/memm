@@ -332,3 +332,7 @@ prints 170 and 85 where the RAM is.
   damage to what was resident found after a reset and loaded anew.
   Not tried: a core without the extended memory on a real machine (Xemu
   only), a mount by the freezer, PAL, and a run of hours.
+
+## Licence
+
+MIT: see [LICENSE](LICENSE).
