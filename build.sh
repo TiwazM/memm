@@ -1,6 +1,7 @@
 #!/bin/zsh
 # Builds MEMM into out/: the loader, the modules, the programs that use
-# them, the memory test, and a disk image with all of it (out/memm.d81).
+# them, the memory test, and a disk image with all of it (out/memm.d81),
+# which is also kept as memm.d81 here, for whoever only wants the disk.
 #   zsh build.sh
 # Needs ACME 0.97 or later and Python 3. The three BASIC 65 programs
 # (the loader, AUTOBOOT.C65, AUTOEXEC.BAT) are tokenised by m65rs (MEGA65
@@ -36,3 +37,4 @@ python3 -I $here/tools/mkd81.py $out/memm.d81 "MEMM 1.0" \
     $here/prebuilt/autoexec.prg=AUTOEXEC.BAT \
     $out/hello.mem=HELLO.MEM $out/ftpd.mem=FTPD.MEM \
     $out/hello.prg=HELLO $out/ftp.prg=FTP $out/ftpw.prg=FTPW $out/memtest.prg=MEMTEST
+cmp -s $out/memm.d81 $here/memm.d81 || cp $out/memm.d81 $here/memm.d81

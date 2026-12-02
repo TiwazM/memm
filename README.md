@@ -59,6 +59,7 @@ it runs in Xemu and on an R6 ([FTPD.md](FTPD.md)).
 | `examples/ftp.asm` | `FTP` and `FTPW`, the programs that start the FTP server |
 | `memtest.asm` | `MEMTEST`, a test of the extended memory itself (see "MEMTEST" below) |
 | `tools/mkd81.py` | makes the disk image |
+| `memm.d81` | the disk, as `build.sh` made it last |
 | `build.sh`, `test.py` | build everything into `out/`; try it in Xemu |
 | `prebuilt/` | the three BASIC 65 programs as the build made them last, for a build without a tokeniser |
 | `ftptest.py`, `tools/ftpnet/` | the FTP server's test: Xemu, and a Linux in a container at the other end of its network cable |
@@ -66,8 +67,16 @@ it runs in Xemu and on an R6 ([FTPD.md](FTPD.md)).
 
 ## Trying it
 
+The disk is here, built: [`memm.d81`](memm.d81). Copy it to the SD card
+of a MEGA65 with the 512 KB core, `MOUNT "MEMM.D81"`, and type `BOOT`. It
+loads the modules and stops at `READY.`; then `RUN"HELLO"`, `RUN"FTP"`
+(or `RUN"FTPW"`, see [FTPD.md](FTPD.md)), `RUN"MEMTEST"`. Nothing else is
+needed to use it.
+
+To build it yourself:
+
 ```
-zsh build.sh                    # out/memm.d81, and the files in it
+zsh build.sh                    # out/memm.d81 and the files in it, and memm.d81 here
 ```
 
 That needs [ACME](https://sourceforge.net/projects/acme-crossass/) 0.97
@@ -77,12 +86,8 @@ or later and Python 3. The three BASIC 65 programs are tokenised by
 it is there; if not, the ones in `prebuilt/` are taken, which are right
 as long as no `.bas` file was changed.
 
-- **On a MEGA65** with the 512 KB core: copy `memm.d81` to the SD card,
-  `MOUNT "MEMM.D81"`, and type `BOOT`. It loads the modules and stops at
-  `READY.`; then `RUN"HELLO"`, `RUN"FTP"`, `RUN"MEMTEST"`.
-- **In Xemu** (see "The core" below): `xmega65 -ram512 -8 out/memm.d81`.
-
-`python3 -I test.py` does the second by itself and compares the screens,
+In Xemu (see "The core" below) it runs with `xmega65 -ram512 -8
+memm.d81`. `python3 -I test.py` does that by itself and compares the screens,
 with the extended memory and without: nine checks. It needs that Xemu
 and `m65rs`, which types and reads the screen (in Xemu through its serial
 monitor, on a MEGA65 through the USB JTAG adapter).
