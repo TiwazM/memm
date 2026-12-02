@@ -107,6 +107,12 @@ def wait(text, seconds=60):
         time.sleep(0.5)
 
 
+def check(what, ok, detail=""):
+    print(("PASS " if ok else "FAIL ") + what + ("" if ok else f": {detail}"))
+    if not ok:
+        failed.append(what)
+
+
 def main():
     if not os.path.exists(XEMU):
         sys.exit(f"no Xemu at {XEMU}: build the mcp branch (make in targets/mega65) or set XEMU")
@@ -114,18 +120,45 @@ def main():
     try:
         start("-ram512")
         expect("start-up: the modules load, then AUTOEXEC.BAT", [
-            "MEMM 1.0 - MEGA65 EXTENDED MEMORY MANAGER",
-            "HELLO.MEM LOADED HIGH AT $60100, 84 BYTES",
+            "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER",
+            "HELLO.MEM LOADED HIGH AT $60100, 95 BYTES",
             "128K EXTENDED MEMORY: 2 MODULES, 79K FREE",
             'TRY: RUN"HELLO" AND RUN"MEMTEST"'])
         run("HELLO")
-        expect("a program calls a module", [
-            "MODULE HELLO, VERSION 1", "3 + 4 = 7", "HELLO FROM EXTENDED MEMORY"], after='RUN"HELLO"')
+        expect("a program calls a module, whose own memory the loader cleared", [
+            "MODULE HELLO, VERSION 2", "3 + 4 = 7", "HELLO FROM EXTENDED MEMORY",
+            "CALLS SINCE IT WAS LOADED: 1"], after='RUN"HELLO"')
+        run("HELLO")
+        expect("and that memory stays: the second call counts on", ["CALLS SINCE IT WAS LOADED: 2"], after='RUN"HELLO"')
+        version, entries = [int(m65("peek", hex(0x60010 + i)).split("$")[-1], 16) for i in (12, 13)]
+        check("the directory has the module's version and how many entries it has", (version, entries) == (2, 4), (version, entries))
+        m65("poke", "0x6001d", "0x03")          # as if the module were its version 1, with three entries
+        run("HELLO")
+        expect("an entry the module does not have is not called", ["HELLO FROM EXTENDED MEMORY"], after='RUN"HELLO"')
+        tail = screen()[-3:]
+        check("and the program goes on without it", not any("CALLS SINCE" in l for l in tail) and tail[-1] == "READY.", tail)
+        m65("poke", "0x6001d", "0x04")
         m65("reset")
         time.sleep(4)
         expect("a reset finds it resident", [
-            "MEMM 1.0 - MEGA65 EXTENDED MEMORY MANAGER", "ALREADY RESIDENT.",
+            "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER", "ALREADY RESIDENT.",
             "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"])
+        run("HELLO")
+        expect("and the module's memory as it was", ["CALLS SINCE IT WAS LOADED: 3"], after='RUN"HELLO"')
+        run("RELOAD")
+        expect("RELOAD loads the modules anew", [
+            "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER", "HELLO.MEM LOADED HIGH AT $60100, 95 BYTES",
+            "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"], after='RUN"RELOAD"')
+        run("HELLO")
+        expect("with their own memory cleared again", ["CALLS SINCE IT WAS LOADED: 1"], after='RUN"HELLO"')
+        for what, address, value in (("a name in the directory", 0x60010, 0x58), ("the number of modules", 0x60005, 0x09),
+                                     ("a module's first bytes", 0x60100, 0x00), ("a length in the directory", 0x6001A, 0x10)):
+            m65("poke", hex(address), hex(value))
+            m65("reset")
+            time.sleep(4)
+            expect(f"after a reset with {what} damaged: found out, and loaded anew", [
+                "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER", "WHAT IS RESIDENT IS DAMAGED: LOADING IT ANEW.",
+                "HELLO.MEM LOADED HIGH AT $60100, 95 BYTES", "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"])
         run("MEMTEST")
         wait("GO ON (Y/N)?")
         m65("type", "y")
@@ -141,7 +174,7 @@ def main():
             re.compile(r"STOPPED AFTER \d+ PASSES: NO ERRORS\."), "THE EXTENDED MEMORY IS CLEARED."], after='RUN"MEMTEST"')
         m65("type", "boot~M")
         expect("after it, BOOT loads the modules again", [
-            "HELLO.MEM LOADED HIGH AT $60100, 84 BYTES",
+            "HELLO.MEM LOADED HIGH AT $60100, 95 BYTES",
             "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"], after="BOOT")
         m65("prg", "-r", os.path.join(HERE, "out", "memtest-fault.prg"))
         wait("GO ON (Y/N)?")
@@ -156,7 +189,7 @@ def main():
             re.compile(r"STOPPED AFTER \d+ PASSES: \d+ ERRORS\.")])
         start()
         expect("384K: the loader says so and goes on", [
-            "MEMM 1.0 - MEGA65 EXTENDED MEMORY MANAGER", "NO EXTENDED MEMORY: THIS CORE HAS 384K.",
+            "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER", "NO EXTENDED MEMORY: THIS CORE HAS 384K.",
             'TRY: RUN"HELLO" AND RUN"MEMTEST"'])
         run("HELLO")
         expect("384K: a program finds no manager", [
@@ -164,6 +197,8 @@ def main():
         run("MEMTEST")
         expect("384K: the memory test finds none", [
             "NO EXTENDED MEMORY: THIS CORE HAS 384K."], after='RUN"MEMTEST"')
+        run("RELOAD")
+        expect("384K: RELOAD says the same", ["NO EXTENDED MEMORY: THIS CORE HAS 384K."], after='RUN"RELOAD"')
     finally:
         stop()
     sys.exit(1 if failed else 0)

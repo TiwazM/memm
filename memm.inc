@@ -19,7 +19,8 @@ MEMM_HOME_Y     = $00
 MEMM_HOME_Z     = $83
 
 ; a module's first sixteen bytes: "MX", its length, version, number of
-; entries and its name (eight characters, padded with spaces)
+; entries, its name (eight characters, padded with spaces), and where its
+; own memory starts that the loader is to clear (0: nothing is cleared)
 !macro memm_module .name, .version, .entries, .end {
         !text "MX"
         !word .end - MEMM_WINDOW
@@ -28,11 +29,23 @@ MEMM_HOME_Z     = $83
         !word 0
 }
 
+; the same for a module with memory of its own after its code: from .data
+; up to .end is not in the file, and the loader (MEMM.SYS 1.1 or later)
+; fills it with 0 when it loads the module
+!macro memm_module_data .name, .version, .entries, .data, .end {
+        !text "MX"
+        !word .end - MEMM_WINDOW
+        !byte .version, .entries
+        !text .name
+        !word .data - MEMM_WINDOW
+}
+
 !macro memm_library {
 ; memm_find: is the manager there, and the module named?
 ;   in:   X, Y = the address (low, high) of an 8-character name, padded with
 ;         spaces, outside $4000-$7FFF
-;   out:  carry clear: found, and memm_call calls this module from now on
+;   out:  carry clear: found, and memm_call calls this module from now on;
+;         memm_version = its version, memm_entries = how many entries it has
 ;         carry set: A = 1 no manager (a 384K core, or MEMM.SYS has not run),
 ;         A = 2 no module of that name
 memm_find:
@@ -72,6 +85,10 @@ memm_find:
         iny
         cpy #8
         bne -
+        lda MEMM_WINDOW + 4,x   ; (its version and how many entries it has: for the caller,
+        sta memm_version        ; and for memm_call)
+        lda MEMM_WINDOW + 5,x
+        sta memm_entries
         lda MEMM_WINDOW,x       ; its first page, counted from $60000, to the
         clc                     ; map that shows it at the window:
         adc #$c0                ; ($60000 + 256 * page - $4000) / 256 = $5C0 + page
@@ -109,12 +126,18 @@ memm_find:
 ; memm_call: calls an entry of the module memm_find found.
 ;   in:   A = the entry's number; memm_reg_a, memm_reg_x, memm_reg_y = what
 ;         the module gets in A, X and Y
-;   out:  memm_reg_a, memm_reg_x, memm_reg_y, memm_reg_p = what it returned
-;         in A, X, Y and the flags; A, X, Y themselves are not kept
+;   out:  carry clear: called. memm_reg_a, memm_reg_x, memm_reg_y,
+;         memm_reg_p = what it returned in A, X, Y and the flags; A, X, Y
+;         themselves are not kept
+;         carry set: the module has no entry of that number, and nothing
+;         was called
 ; Interrupts are off while the module shows at $4000-$7FFF, and so is
 ; whatever the program has there itself.
 memm_call:
-        sta .n
+        cmp memm_entries
+        bcc +
+        rts                     ; (carry is set)
++       sta .n
         asl
         clc
         adc .n
@@ -151,10 +174,13 @@ memm_call:
         eom
         ldz #0
         plp
+        clc
         rts
 .n      !byte 0
 
 memm_status     !byte 0
+memm_version    !byte 0
+memm_entries    !byte 0
 memm_map_a      !byte 0
 memm_map_x      !byte 0
 memm_reg_a      !byte 0

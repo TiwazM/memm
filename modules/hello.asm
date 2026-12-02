@@ -1,5 +1,5 @@
-; hello.asm - HELLO.MEM, a first MEMM module: three entries that show what a
-; module is given and what it gives back.
+; hello.asm - HELLO.MEM, a first MEMM module: four entries that show what a
+; module is given, what it gives back, and that it has memory of its own.
 ;
 ;   acme -f cbm -I .. -o hello.mem hello.asm
 
@@ -7,13 +7,20 @@
 !source "memm.inc"
 
 * = MEMM_WINDOW
-        +memm_module "HELLO   ", 1, 3, hello_end
+        +memm_module_data "HELLO   ", 2, 4, hello_data, hello_end
         jmp e_version           ; 0: A = this module's version
         jmp e_add               ; 1: A = X + Y
         jmp e_text              ; 2: the greeting to the buffer at X (low), Y (high); A = its length
+        jmp e_count             ; 3: A = how often this entry was called since the module was loaded
+                                ;    (new in version 2)
 
 e_version:
-        lda #1
+        lda #2
+        rts
+
+e_count:
+        inc count
+        lda count
         rts
 
 e_add:
@@ -38,4 +45,9 @@ e_text:
 
 greeting:
         !text "HELLO FROM EXTENDED MEMORY", 0
-hello_end:
+
+; the module's own memory: not in the file. The loader reserves it and,
+; because the header says where it starts, fills it with 0.
+hello_data:
+count           = hello_data
+hello_end       = hello_data + 1

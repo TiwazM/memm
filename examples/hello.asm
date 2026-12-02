@@ -63,7 +63,18 @@ found:  lda #0                  ; entry 0: the module's version
         ldx #<buffer
         ldy #>buffer
         jsr print
-        jmp newline
+        jsr newline
+
+        lda #3                  ; entry 3, which version 1 of the module did not have:
+        jsr memm_call           ; memm_call says so (carry set) instead of calling it
+        bcs +
+        ldx #<t_count
+        ldy #>t_count
+        jsr print
+        lda memm_reg_a
+        jsr decimal
+        jsr newline
++       rts
 
 ; the text at X (low), Y (high), up to its 0
 print:  stx .p + 1
@@ -121,6 +132,8 @@ t_nomod:
 t_version:
         !text "MODULE HELLO, VERSION ", 0
 t_sum:  !text "3 + 4 = ", 0
+t_count:
+        !text "CALLS SINCE IT WAS LOADED: ", 0
 buffer: !fill 40, 0
 
         +memm_library

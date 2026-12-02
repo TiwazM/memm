@@ -3,8 +3,8 @@
 # them, the memory test, and a disk image with all of it (out/memm.d81),
 # which is also kept as memm.d81 here, for whoever only wants the disk.
 #   zsh build.sh
-# Needs ACME 0.97 or later and Python 3. The three BASIC 65 programs
-# (the loader, AUTOBOOT.C65, AUTOEXEC.BAT) are tokenised by m65rs (MEGA65
+# Needs ACME 0.97 or later and Python 3. The four BASIC 65 programs
+# (the loader, AUTOBOOT.C65, AUTOEXEC.BAT, RELOAD) are tokenised by m65rs (MEGA65
 # Studio, github.com/TiwazM/mega65-jtag-rs) if it is there (M65RS=path/to/m65rs if it is not
 # /Applications/mega65studio's), and kept in prebuilt/; without m65rs the
 # ones in prebuilt/ are taken, which is right as long as no .bas file was
@@ -25,16 +25,17 @@ if [[ -x $m65rs ]]; then
     $m65rs basic tokenize -o $here/prebuilt/memm.sys.prg $here/memm.bas > /dev/null
     $m65rs basic tokenize -o $here/prebuilt/autoboot.prg $here/autoboot.bas > /dev/null
     $m65rs basic tokenize -o $here/prebuilt/autoexec.prg $here/autoexec.bas > /dev/null
+    $m65rs basic tokenize -o $here/prebuilt/reload.prg $here/reload.bas > /dev/null
 else
-    for b in memm autoboot autoexec; do
+    for b in memm autoboot autoexec reload; do
         if [[ $here/$b.bas -nt $here/prebuilt/${b/memm/memm.sys}.prg ]]; then
             echo "$b.bas is newer than its program in prebuilt/, and there is no m65rs to make it anew" >&2
         fi
     done
 fi
-python3 -I $here/tools/mkd81.py $out/memm.d81 "MEMM 1.0" \
+python3 -I $here/tools/mkd81.py $out/memm.d81 "MEMM 1.1" \
     $here/prebuilt/autoboot.prg=AUTOBOOT.C65 $here/prebuilt/memm.sys.prg=MEMM.SYS $here/config.sys=CONFIG.SYS,S \
     $here/prebuilt/autoexec.prg=AUTOEXEC.BAT \
     $out/hello.mem=HELLO.MEM $out/ftpd.mem=FTPD.MEM \
-    $out/hello.prg=HELLO $out/ftp.prg=FTP $out/ftpw.prg=FTPW $out/memtest.prg=MEMTEST
+    $out/hello.prg=HELLO $out/ftp.prg=FTP $out/ftpw.prg=FTPW $out/memtest.prg=MEMTEST $here/prebuilt/reload.prg=RELOAD
 cmp -s $out/memm.d81 $here/memm.d81 || cp $out/memm.d81 $here/memm.d81

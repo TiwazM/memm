@@ -7,8 +7,8 @@ the way DOS used its high memory: at start-up a loader fills it with
 module by name and call it.
 
 ```
-MEMM 1.0 - MEGA65 EXTENDED MEMORY MANAGER
-HELLO.MEM LOADED HIGH AT $60100, 84 BYTES
+MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER
+HELLO.MEM LOADED HIGH AT $60100, 95 BYTES
 FTPD.MEM LOADED HIGH AT $60200, 49152 BYTES
 128K EXTENDED MEMORY: 2 MODULES, 79K FREE
 ```
@@ -24,7 +24,7 @@ there is none.
 | | |
 |---|---|
 | **FTPD** | The SD card's files for an FTP client and for a browser: listing, fetching, and with `RUN"FTPW"` storing and deleting, a page with upload and download in the browser. [FTPD.md](FTPD.md) |
-| **HELLO** | A first module with three entries, and the program that calls it: what to start from. |
+| **HELLO** | A first module with four entries and a byte of memory of its own, and the program that calls it: what to start from. |
 | **MEMTEST** | Not a module but a program: a test of the 128 KB themselves (see "MEMTEST" below). |
 
 The M65-MCP's own module, `MCPLIB` (its SDK's library in extended
@@ -52,8 +52,10 @@ it runs in Xemu and on an R6 ([FTPD.md](FTPD.md)).
 | `autoboot.bas` | `AUTOBOOT.C65`, which the MEGA65 runs at start-up: it runs `MEMM.SYS` |
 | `config.sys` | `CONFIG.SYS`, the modules to load: a line `DEVICEHIGH=NAME` each |
 | `autoexec.bas` | `AUTOEXEC.BAT`, a BASIC program the loader runs when it is done, if the disk has one |
+| `reload.bas` | `RELOAD`, which loads the modules anew: for whoever is writing one |
 | `memm.inc` | for a program (find a module, call it) and for a module (its header) |
-| `modules/hello.asm` | `HELLO.MEM`, a first module: three entries |
+| [`ABI.md`](ABI.md) | what a module and a program can rely on: the layouts, a call, versions, interrupts |
+| `modules/hello.asm` | `HELLO.MEM`, a first module: four entries |
 | `modules/ftpd.asm`, `modules/ftpdw.asm`, `modules/ftpdc.asm`, `modules/ftpdh.asm` | `FTPD.MEM`, an FTP server for the SD card's files ([FTPD.md](FTPD.md)); the second file is its writing side, the third its settings and the login, the fourth its web side |
 | `examples/hello.asm` | a program that calls `HELLO` |
 | `examples/ftp.asm` | `FTP` and `FTPW`, the programs that start the FTP server |
@@ -61,7 +63,7 @@ it runs in Xemu and on an R6 ([FTPD.md](FTPD.md)).
 | `tools/mkd81.py` | makes the disk image |
 | `memm.d81` | the disk, as `build.sh` made it last |
 | `build.sh`, `test.py` | build everything into `out/`; try it in Xemu |
-| `prebuilt/` | the three BASIC 65 programs as the build made them last, for a build without a tokeniser |
+| `prebuilt/` | the four BASIC 65 programs as the build made them last, for a build without a tokeniser |
 | `ftptest.py`, `tools/ftpnet/` | the FTP server's test: Xemu, and a Linux in a container at the other end of its network cable |
 | `tools/fatcheck.py` | checks the FAT32 file system of an SD card image, for that test |
 
@@ -80,7 +82,7 @@ zsh build.sh                    # out/memm.d81 and the files in it, and memm.d81
 ```
 
 That needs [ACME](https://sourceforge.net/projects/acme-crossass/) 0.97
-or later and Python 3. The three BASIC 65 programs are tokenised by
+or later and Python 3. The four BASIC 65 programs are tokenised by
 `m65rs`, the command line tool of MEGA65 Studio
 ([TiwazM/mega65-jtag-rs](https://github.com/TiwazM/mega65-jtag-rs)), if
 it is there; if not, the ones in `prebuilt/` are taken, which are right
@@ -88,7 +90,7 @@ as long as no `.bas` file was changed.
 
 In Xemu (see "The core" below) it runs with `xmega65 -ram512 -8
 memm.d81`. `python3 -I test.py` does that by itself and compares the screens,
-with the extended memory and without: nine checks. It needs that Xemu
+with the extended memory and without: 21 checks. It needs that Xemu
 and `m65rs`, which types and reads the screen (in Xemu through its serial
 monitor, on a MEGA65 through the USB JTAG adapter).
 
@@ -111,8 +113,10 @@ $7FFFF  the end
 ```
 
 Nothing is ever unloaded: the loader fills the memory from the bottom,
-once. A reset keeps it, and the loader then finds its own header and
-loads nothing again.
+once. A reset keeps it, and the loader then loads nothing again, if what
+is resident is whole: it goes through the directory and every module's
+first bytes, and loads anew if they do not fit. `RUN"RELOAD"` loads anew
+on purpose. [ABI.md](ABI.md) has all of this exactly.
 
 ## A module
 
@@ -128,6 +132,9 @@ writes them) and then its jump table, three bytes an entry:
         jmp e_add               ; entry 1
         jmp e_text              ; entry 2
 ```
+
+(`+memm_module_data` instead, with one more address, for a module whose
+own memory the loader is to fill with 0: `modules/hello.asm` has it.)
 
 On the disk it is an ordinary PRG file (its load address, `$4000`, is not
 used). The length in its header may be more than the file has: what is
@@ -156,6 +163,12 @@ What a module can count on, and what not:
   page 0 back for every call and before it returns.
 - A module cannot call another module.
 
+A module's version counts up, and a later version keeps the entries of
+the earlier ones where they are: then a program made for the one works
+with the other. [ABI.md](ABI.md) has the rules, and what the interface
+does not offer (interrupts during a call, a module calling a module) and
+why.
+
 ## A program
 
 ```
@@ -170,7 +183,7 @@ What a module can count on, and what not:
         lda #4
         sta memm_reg_y
         lda #1                  ; its entry 1
-        jsr memm_call
+        jsr memm_call           ; (carry set: the module has no such entry)
         lda memm_reg_a          ; what it returned in A
         ...
         +memm_library           ; the two routines and their variables: once, below $4000
@@ -288,11 +301,27 @@ prints 170 and 85 where the RAM is.
 
 ## Limits
 
-- **A freeze does not save this memory.** Hyppo's list of what a freeze
-  holds is unchanged, 384 KB of chip RAM, and the SD card's freeze slots
-  (512 KB each) have no room for 128 KB more. A program resumed from a
-  freeze slot after the machine was off finds no manager, so a program
-  should call `memm_find` whenever it starts, not once and remember.
+- **The freezer knows nothing of this memory.** What a freeze saves is
+  Hyppo's list, unchanged: 384 KB of chip RAM and the registers. The
+  extended 128 KB are not in it, and the SD card's freeze slots (512 KB
+  each) have no room for them. What follows from that:
+  - *A program frozen and resumed while the machine stays on* should find
+    its modules as they were: the freezer does not write to the extended
+    memory. This has not been tried.
+  - *A program resumed from a slot after the machine was off* finds no
+    manager, or, if another disk's MEMM has run since, other modules at
+    other places. So a program calls `memm_find` whenever it starts and
+    after every freeze, and does not keep what it once found.
+  - *A freeze during a call of a module* saves the map with the module's
+    window in it, but not the module. Resumed after the machine was off,
+    that program is lost. A module that runs for long, like FTPD, should
+    not be frozen at all: what it has in the extended memory (its
+    connections, a file on its way) is in no slot.
+  - *The freezer's own tools* (its monitor, its memory views) show the
+    384 KB they know.
+  - Mounting a disk image with the freezer while modules are resident
+    has not been tried; nothing of MEMM depends on which disk is mounted
+    once the modules are loaded.
 - **Only this core has it.** That is why `memm_find` exists: a program
   that wants to run everywhere carries a fallback.
 - **On a MEGA65 it has run on one R6, on two evenings** (2026-11-30 and

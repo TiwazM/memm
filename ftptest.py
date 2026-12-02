@@ -323,7 +323,7 @@ def main():
             time.sleep(0.25)
         start("-ram512", "-ethertap", f"tcp:127.0.0.1:{PORT}")
         expect("start-up: FTPD loaded high with the others", [
-            "MEMM 1.0 - MEGA65 EXTENDED MEMORY MANAGER",
+            "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER",
             re.compile(r"FTPD\.MEM LOADED HIGH AT \$60200, \d+ BYTES"),
             re.compile(r"128K EXTENDED MEMORY: 2 MODULES, \d+K FREE"),
             'FTP SERVER: RUN"FTP"'])
@@ -349,7 +349,7 @@ def main():
             m65("type", " ")
         expect("a key stops it, and BASIC is back", ["THE FTP SERVER HAS STOPPED."], after="CLIENT 10.65.0.1")
         m65("type", 'run"hello"~M')
-        expect("the other modules are as they were", ["MODULE HELLO, VERSION 1", "HELLO FROM EXTENDED MEMORY"],
+        expect("the other modules are as they were", ["MODULE HELLO, VERSION 2", "HELLO FROM EXTENDED MEMORY"],
                after='RUN"HELLO"')
         m65("type", 'dir "ftp*"~M')
         expect("and so is the disk drive", [re.compile(r' *\d+ +"FTPD\.MEM" +PRG'), re.compile(r' *\d+ +"FTP" +PRG')], after="DIR")
@@ -377,7 +377,7 @@ def main():
             m65("type", 'mount "uploaded.d81"~M')
             expect("the uploaded disk image mounts", [], after="MOUNT")
             m65("type", "dir~M")
-            expect("and has its directory", [re.compile(r' *\d+ +"MEMM 1\.0 +" .*'), re.compile(r' *\d+ +"FTPW" +PRG')], after="DIR")
+            expect("and has its directory", [re.compile(r' *\d+ +"MEMM 1\.1 +" .*'), re.compile(r' *\d+ +"FTPW" +PRG')], after="DIR")
             m65("type", 'run"ftpw"~M')
             if expect("the server started from it", upw, after='RUN"FTPW"', last=None):
                 client("mounted")
