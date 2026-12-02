@@ -1,6 +1,6 @@
 """ftptest: FTPD, the FTP server module, in Xemu with a network behind it.
 
-    python3 -I src/memm/ftptest.py
+    python3 -I ftptest.py
 
 What is at the other end of the cable is a Linux in a Docker container
 (tools/ftpnet): its kernel's TCP, a DHCP server (dnsmasq) and the FTP
@@ -119,9 +119,9 @@ def client(phase):
 
 
 def variable(name):
-    """where a variable of the module is in memory: its label, and the module at $60600"""
+    """where a variable of the module is in memory: its label, and the module at $60200"""
     m = re.search(r"^\s*%s\s*=\s*\$([0-9a-f]+)" % name, open(os.path.join(HERE, "out", "ftpd.lbl")).read(), re.M)
-    return 0x60600 + int(m.group(1), 16) - 0x4000
+    return 0x60200 + int(m.group(1), 16) - 0x4000
 
 
 def held(phase):
@@ -324,8 +324,8 @@ def main():
         start("-ram512", "-ethertap", f"tcp:127.0.0.1:{PORT}")
         expect("start-up: FTPD loaded high with the others", [
             "MEMM 1.0 - MEGA65 EXTENDED MEMORY MANAGER",
-            re.compile(r"FTPD\.MEM LOADED HIGH AT \$60600, \d+ BYTES"),
-            re.compile(r"128K EXTENDED MEMORY: 3 MODULES, \d+K FREE"),
+            re.compile(r"FTPD\.MEM LOADED HIGH AT \$60200, \d+ BYTES"),
+            re.compile(r"128K EXTENDED MEMORY: 2 MODULES, \d+K FREE"),
             'FTP SERVER: RUN"FTP"'])
         m65("type", 'run"ftp"~M')
         up = ["FTPD 1.1 - THE SD CARD'S FILES FOR AN FTP CLIENT", "READING ONLY: NOTHING ON THE CARD CAN BE CHANGED",

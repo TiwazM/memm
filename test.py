@@ -1,14 +1,14 @@
-"""test: MEMM in Xemu, from the disk image: the start-up chain, the two
-example programs, a reset, the memory test (and its twin that damages what
-it tests, which must say so), and the same disk on a machine without the
+"""test: MEMM in Xemu, from the disk image: the start-up chain, the example
+program, a reset, the memory test (and its twin that damages what it
+tests, which must say so), and the same disk on a machine without the
 extended memory.
 
-    python3 -I src/memm/test.py
+    python3 -I test.py
 
 Builds first (build.sh). The Xemu is the mcp branch of TiwazM/xemu_ai_agent
-($XEMU, or ~/Documents/GitHub/xemu-mcp's, as src/mcp/demo/xemu.py): with its
-option -ram512 it has the 512K, without it it is the MEGA65 as it comes.
-Needs m65rs (MEGA65 Studio).
+($XEMU, or ~/Documents/GitHub/xemu-mcp's): with its option -ram512 it has
+the 512K, without it it is the MEGA65 as it comes. Needs m65rs (MEGA65
+Studio), which types and reads the screen.
 """
 import os
 import re
@@ -116,20 +116,16 @@ def main():
         expect("start-up: the modules load, then AUTOEXEC.BAT", [
             "MEMM 1.0 - MEGA65 EXTENDED MEMORY MANAGER",
             "HELLO.MEM LOADED HIGH AT $60100, 84 BYTES",
-            "128K EXTENDED MEMORY: 3 MODULES, 78K FREE",
-            'TRY: RUN"HELLO" AND RUN"MCPDEMO"'])
+            "128K EXTENDED MEMORY: 2 MODULES, 79K FREE",
+            'TRY: RUN"HELLO" AND RUN"MEMTEST"'])
         run("HELLO")
         expect("a program calls a module", [
             "MODULE HELLO, VERSION 1", "3 + 4 = 7", "HELLO FROM EXTENDED MEMORY"], after='RUN"HELLO"')
-        run("MCPDEMO")
-        expect("the MCP with its library in extended memory", [
-            "SQRT(2)            = 1.414214", "AREA, RADIUS 2.5   = 19.634954",
-            "INT(1000 SQRT(2))  = 1414"], after='RUN"MCPDEMO"')
         m65("reset")
         time.sleep(4)
         expect("a reset finds it resident", [
             "MEMM 1.0 - MEGA65 EXTENDED MEMORY MANAGER", "ALREADY RESIDENT.",
-            "128K EXTENDED MEMORY: 3 MODULES, 78K FREE"])
+            "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"])
         run("MEMTEST")
         wait("GO ON (Y/N)?")
         m65("type", "y")
@@ -146,7 +142,7 @@ def main():
         m65("type", "boot~M")
         expect("after it, BOOT loads the modules again", [
             "HELLO.MEM LOADED HIGH AT $60100, 84 BYTES",
-            "128K EXTENDED MEMORY: 3 MODULES, 78K FREE"], after="BOOT")
+            "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"], after="BOOT")
         m65("prg", "-r", os.path.join(HERE, "out", "memtest-fault.prg"))
         wait("GO ON (Y/N)?")
         m65("type", "y")
@@ -161,7 +157,7 @@ def main():
         start()
         expect("384K: the loader says so and goes on", [
             "MEMM 1.0 - MEGA65 EXTENDED MEMORY MANAGER", "NO EXTENDED MEMORY: THIS CORE HAS 384K.",
-            'TRY: RUN"HELLO" AND RUN"MCPDEMO"'])
+            'TRY: RUN"HELLO" AND RUN"MEMTEST"'])
         run("HELLO")
         expect("384K: a program finds no manager", [
             "NO MEMM HERE: A 384K CORE, OR MEMM.SYS HAS NOT RUN"], after='RUN"HELLO"')
