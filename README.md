@@ -72,8 +72,10 @@ zsh build.sh                    # out/memm.d81, and the files in it
 
 That needs [ACME](https://sourceforge.net/projects/acme-crossass/) 0.97
 or later and Python 3. The three BASIC 65 programs are tokenised by
-`m65rs` (MEGA65 Studio) if it is there; if not, the ones in `prebuilt/`
-are taken, which are right as long as no `.bas` file was changed.
+`m65rs`, the command line tool of MEGA65 Studio
+([TiwazM/mega65-jtag-rs](https://github.com/TiwazM/mega65-jtag-rs)), if
+it is there; if not, the ones in `prebuilt/` are taken, which are right
+as long as no `.bas` file was changed.
 
 - **On a MEGA65** with the 512 KB core: copy `memm.d81` to the SD card,
   `MOUNT "MEMM.D81"`, and type `BOOT`. It loads the modules and stops at
@@ -82,7 +84,8 @@ are taken, which are right as long as no `.bas` file was changed.
 
 `python3 -I test.py` does the second by itself and compares the screens,
 with the extended memory and without: nine checks. It needs that Xemu
-and `m65rs`, which types and reads the screen.
+and `m65rs`, which types and reads the screen (in Xemu through its serial
+monitor, on a MEGA65 through the USB JTAG adapter).
 
 ## The memory
 

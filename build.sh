@@ -4,7 +4,7 @@
 #   zsh build.sh
 # Needs ACME 0.97 or later and Python 3. The three BASIC 65 programs
 # (the loader, AUTOBOOT.C65, AUTOEXEC.BAT) are tokenised by m65rs (MEGA65
-# Studio) if it is there (M65RS=path/to/m65rs if it is not
+# Studio, github.com/TiwazM/mega65-jtag-rs) if it is there (M65RS=path/to/m65rs if it is not
 # /Applications/mega65studio's), and kept in prebuilt/; without m65rs the
 # ones in prebuilt/ are taken, which is right as long as no .bas file was
 # changed.
