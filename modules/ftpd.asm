@@ -32,18 +32,21 @@
 ;   The server asks the card for a sector and goes on sending while it
 ;   reads; the FAT tells it where the file goes on. The sectors go into a
 ;   send buffer of 15 KB, so that much can be on its way to the client.
-; - The module is 48 KB. Its first 16 KB show at $4000 when it is called;
+; - The module is 54 KB. Its first 16 KB show at $4000 when it is called;
 ;   the server then maps the next 16 KB to $8000 itself, for the rest of
 ;   its code, its small buffers and a base page of its own, and puts the
-;   KERNAL back at $E000 only to print. The last 16 KB never show: they
-;   are the file buffer, which the DMA copies into and out of, as it does
-;   from and to the Ethernet controller, and at their very end the
-;   interrupt vectors the processor finds while the KERNAL is away.
+;   KERNAL back at $E000 only to print. The 16 KB after that never show:
+;   they are the file buffer, which the DMA copies into and out of, as it
+;   does from and to the Ethernet controller, and at their very end the
+;   interrupt vectors the processor finds while the KERNAL is away. The
+;   last 6 KB are what the web pages are made of and never changes
+;   (ftpdweb.asm): not code, so it takes no room from the code.
 ;   Hyppo reads the low 32K as it is mapped when it is called, so the
 ;   page it is given for a directory entry is one below $8000.
 
 !cpu m65
 !source "memm.inc"
+!source "out/ftpdweb.lbl"       ; (where the pieces of the web pages are: build.sh makes it)
 
 CHROUT          = $ffd2
 
@@ -92,7 +95,9 @@ hpath           = BSS + $2600   ; the path it asks for
 near_end        = BSS + $2700
 FBUF            = MEMM_WINDOW + $8000   ; and for a file: where nothing shows, the DMA's to reach
 FBUF_SIZE       = $3e00
-bss_end         = MEMM_WINDOW + $c000   ; (its last six bytes show as $FFFA-$FFFF: the vectors)
+WEB_AT          = $c000         ; behind that, counted from the module's start: the pieces of the web
+WEB_SIZE        = $1800         ; pages that never change (ftpdweb.asm), which build.sh puts there
+bss_end         = MEMM_WINDOW + WEB_AT + WEB_SIZE
 !if near_end > MEMM_WINDOW + $8000 { !error "the small buffers end where the file buffer starts" }
 
 ; --- the base page -----------------------------------------------------------------
@@ -4221,7 +4226,7 @@ find_part:
 ; --- the texts -------------------------------------------------------------------------------------
 ; for the screen (capitals)
 t_banner:
-        !text "FTPD 1.1 - THE SD CARD'S FILES FOR AN FTP CLIENT", 13, 0
+        !text "FTPD 1.2 - THE SD CARD'S FILES FOR AN FTP CLIENT", 13, 0
 t_ro:   !text "READING ONLY: NOTHING ON THE CARD CAN BE CHANGED", 13, 0
 t_rw:   !text "READING AND WRITING: A CLIENT CAN STORE AND DELETE FILES", 13, 0
 t_store:
@@ -4263,7 +4268,7 @@ t_lsdate:
 t_crlf: !text 13, 10, 0
 ; the replies
 r_hello:
-        !text "220 MEGA65 FTP server (MEMM FTPD 1.1).", 13, 10, 0
+        !text "220 MEGA65 FTP server (MEMM FTPD 1.2).", 13, 10, 0
 r_user: !text "331 Any password will do.", 13, 10, 0
 r_pass: !text "230 Logged in.", 13, 10, 0
 r_needpass:

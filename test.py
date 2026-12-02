@@ -122,7 +122,7 @@ def main():
         expect("start-up: the modules load, then AUTOEXEC.BAT", [
             "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER",
             "HELLO.MEM LOADED HIGH AT $60100, 95 BYTES",
-            "128K EXTENDED MEMORY: 2 MODULES, 79K FREE",
+            "128K EXTENDED MEMORY: 2 MODULES, 73K FREE",
             'TRY: RUN"HELLO" AND RUN"MEMTEST"'])
         run("HELLO")
         expect("a program calls a module, whose own memory the loader cleared", [
@@ -142,13 +142,13 @@ def main():
         time.sleep(4)
         expect("a reset finds it resident", [
             "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER", "ALREADY RESIDENT.",
-            "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"])
+            "128K EXTENDED MEMORY: 2 MODULES, 73K FREE"])
         run("HELLO")
         expect("and the module's memory as it was", ["CALLS SINCE IT WAS LOADED: 3"], after='RUN"HELLO"')
         run("RELOAD")
         expect("RELOAD loads the modules anew", [
             "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER", "HELLO.MEM LOADED HIGH AT $60100, 95 BYTES",
-            "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"], after='RUN"RELOAD"')
+            "128K EXTENDED MEMORY: 2 MODULES, 73K FREE"], after='RUN"RELOAD"')
         run("HELLO")
         expect("with their own memory cleared again", ["CALLS SINCE IT WAS LOADED: 1"], after='RUN"HELLO"')
         for what, address, value in (("a name in the directory", 0x60010, 0x58), ("the number of modules", 0x60005, 0x09),
@@ -158,7 +158,7 @@ def main():
             time.sleep(4)
             expect(f"after a reset with {what} damaged: found out, and loaded anew", [
                 "MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER", "WHAT IS RESIDENT IS DAMAGED: LOADING IT ANEW.",
-                "HELLO.MEM LOADED HIGH AT $60100, 95 BYTES", "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"])
+                "HELLO.MEM LOADED HIGH AT $60100, 95 BYTES", "128K EXTENDED MEMORY: 2 MODULES, 73K FREE"])
         run("MEMTEST")
         wait("GO ON (Y/N)?")
         m65("type", "y")
@@ -175,7 +175,7 @@ def main():
         m65("type", "boot~M")
         expect("after it, BOOT loads the modules again", [
             "HELLO.MEM LOADED HIGH AT $60100, 95 BYTES",
-            "128K EXTENDED MEMORY: 2 MODULES, 79K FREE"], after="BOOT")
+            "128K EXTENDED MEMORY: 2 MODULES, 73K FREE"], after="BOOT")
         m65("prg", "-r", os.path.join(HERE, "out", "memtest-fault.prg"))
         wait("GO ON (Y/N)?")
         m65("type", "y")

@@ -10,7 +10,7 @@ server with writing allowed: a client can then also store files on the
 card and delete files.
 
 ```
-FTPD 1.1 - THE SD CARD'S FILES FOR AN FTP CLIENT
+FTPD 1.2 - THE SD CARD'S FILES FOR AN FTP CLIENT
 READING ONLY: NOTHING ON THE CARD CAN BE CHANGED
 NO PASSWORD: ANYONE WHO CAN REACH IT IS LET IN
 ONLY FOR CLIENTS IN THIS NETWORK
@@ -30,8 +30,8 @@ address from the router and sent 510 to 670 KB a second to a computer on
 Wi-Fi. Writing (`FTPW`) has run there on the R6's internal SD card: it
 takes 565 to 595 KB a second.
 
-The server itself is the module `FTPD.MEM` (21 KB of code and texts, and
-27 KB of buffers after it); `FTP` and `FTPW` are the 400 bytes that find it and
+The server itself is the module `FTPD.MEM` (20 KB of code and texts,
+28 KB of buffers after it, and 6 KB for what its web pages are made of); `FTP` and `FTPW` are the 400 bytes that find it and
 call its entry 1, with a 0 or a 1 in A for reading only or writing too.
 From a client, with the address the screen shows:
 
@@ -50,9 +50,12 @@ has settings that say otherwise:
 The same server answers a browser at `http://` and its address, with a
 page for every directory: its directories and files as links, a file's
 length beside it. A click on a file fetches it. Started with `FTPW`, the
-page also has a button to choose files and takes files dropped on it,
-which it stores in the directory shown, one after the other, saying how
-far each one is in percent, and a delete button beside every file. With a password in `FTPD.CFG` the
+page also has an area to drop files on (or to choose them from), which
+it stores in the directory shown, one after the other, with a bar and a
+percentage for each, and a delete button beside every file. The page is
+dark blue with the four letters MEMM as its sign, and is all in the one
+answer: it asks for no picture, style sheet or script of its own, because
+the server answers one connection at a time. With a password in `FTPD.CFG` the
 browser asks for the name and password.
 
 | the browser asks | |
@@ -147,10 +150,14 @@ How it is made, in short (the source's first page has more):
   send while the card reads: it asks for the next sector first and then
   makes the segment. The DMA copies a sector into the file buffer, and a
   segment from there to the Ethernet controller.
-- The module is 48 KB, and only its first 16 KB show at `$4000` when it
+- The module is 54 KB, and only its first 16 KB show at `$4000` when it
   is called. The server maps the next 16 KB to `$8000` itself while it
-  runs, and puts the KERNAL back at `$E000` only to print. The last
-  16 KB are the file buffer, which never shows: the DMA reaches it.
+  runs, and puts the KERNAL back at `$E000` only to print. The 16 KB
+  after that are the file buffer, which never shows: the DMA reaches it.
+  The last 6 KB hold what a web page is made of and never changes (its
+  styles, the logo, its scripts: `modules/ftpdweb.asm`), which the DMA
+  copies into a page as it is sent. That keeps them out of the room the
+  code has.
 
 How it writes (`modules/ftpdw.asm` has more):
 

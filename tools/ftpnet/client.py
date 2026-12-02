@@ -561,7 +561,7 @@ def webro():
     """the web side of a server that only reads"""
     status, page, _ = web_do("GET", "/")
     check("the web side of a read-only server: a page without the means to change anything",
-          status == 200 and b"BIG.BIN" in page and b"<script>" not in page and b"<input" not in page and b"<button" not in page, page[-200:])
+          status == 200 and b"BIG.BIN" in page and b"XMLHttpRequest" not in page and b"<input" not in page and b"<button" not in page, page[-200:])
     check("a file from it", web_do("GET", "/BIG.BIN")[1] == ref("BIG.BIN"))
     check("PUT: 403", web_do("PUT", "/NO.BIN", b"x")[0] == 403)
     check("DELETE: 403", web_do("DELETE", "/BIG.BIN")[0] == 403)

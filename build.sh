@@ -16,7 +16,16 @@ m65rs=${M65RS:-/Applications/mega65studio/m65rs}
 mkdir -p $out
 acme -f cbm -I $here -o $out/hello.mem $here/modules/hello.asm
 acme -f cbm -I $here -o $out/hello.prg $here/examples/hello.asm
-acme -f cbm -I $here -l $out/ftpd.lbl -o $out/ftpd.mem $here/modules/ftpd.asm     # (the labels: for ftptest.py)
+# FTPD: the pieces of its web pages first, by themselves; then the module, which learns from their
+# labels where each one is; then the two put together, the pieces 48 KB behind the module's start
+acme -f plain -l $out/ftpdweb.lbl -o $out/ftpdweb.bin $here/modules/ftpdweb.asm
+acme -f cbm -I $here -l $out/ftpd.lbl -o $out/ftpd.code $here/modules/ftpd.asm    # (the labels: for ftptest.py)
+python3 -I -c "
+import sys
+code, web = open(sys.argv[1], 'rb').read(), open(sys.argv[2], 'rb').read()
+assert len(code) - 2 <= 0xC000, 'the module is longer than its 48 KB'
+open(sys.argv[3], 'wb').write(code + bytes(2 + 0xC000 - len(code)) + web)
+" $out/ftpd.code $out/ftpdweb.bin $out/ftpd.mem
 acme -f cbm -I $here -o $out/ftp.prg $here/examples/ftp.asm
 acme -f cbm -I $here -DWRITE=1 -o $out/ftpw.prg $here/examples/ftp.asm
 acme -f cbm -I $here -o $out/memtest.prg $here/memtest.asm

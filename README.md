@@ -9,8 +9,8 @@ module by name and call it.
 ```
 MEMM 1.1 - MEGA65 EXTENDED MEMORY MANAGER
 HELLO.MEM LOADED HIGH AT $60100, 95 BYTES
-FTPD.MEM LOADED HIGH AT $60200, 49152 BYTES
-128K EXTENDED MEMORY: 2 MODULES, 79K FREE
+FTPD.MEM LOADED HIGH AT $60200, 55296 BYTES
+128K EXTENDED MEMORY: 2 MODULES, 73K FREE
 ```
 
 **It needs a core that has the RAM**: the M65-MCP core,
@@ -56,7 +56,7 @@ it runs in Xemu and on an R6 ([FTPD.md](FTPD.md)).
 | `memm.inc` | for a program (find a module, call it) and for a module (its header) |
 | [`ABI.md`](ABI.md) | what a module and a program can rely on: the layouts, a call, versions, interrupts |
 | `modules/hello.asm` | `HELLO.MEM`, a first module: four entries |
-| `modules/ftpd.asm`, `modules/ftpdw.asm`, `modules/ftpdc.asm`, `modules/ftpdh.asm` | `FTPD.MEM`, an FTP server for the SD card's files ([FTPD.md](FTPD.md)); the second file is its writing side, the third its settings and the login, the fourth its web side |
+| `modules/ftpd.asm`, `modules/ftpdw.asm`, `modules/ftpdc.asm`, `modules/ftpdh.asm`, `modules/ftpdweb.asm` | `FTPD.MEM`, an FTP server for the SD card's files ([FTPD.md](FTPD.md)); the second file is its writing side, the third its settings and the login, the fourth its web side, the fifth what its web pages are made of |
 | `examples/hello.asm` | a program that calls `HELLO` |
 | `examples/ftp.asm` | `FTP` and `FTPW`, the programs that start the FTP server |
 | `memtest.asm` | `MEMTEST`, a test of the extended memory itself (see "MEMTEST" below) |

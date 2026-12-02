@@ -7,7 +7,9 @@
 ;   DELETE /a/file          the file is deleted (FTPW only)
 ;
 ; The page has a script that stores the files chosen or dropped on it with
-; PUT, one after the other, saying how far each one is, and deletes with DELETE. With a password in
+; PUT, one after the other, saying how far each one is, and deletes with DELETE.
+; What a page is made of and never changes (the head, the styles, the logo,
+; the scripts) is in ftpdweb.asm, behind the module. With a password in
 ; FTPD.CFG the browser is asked for it (HTTP's "Basic" way: the name and
 ; password go over the network as they are, as FTP's do).
 ;
@@ -979,15 +981,20 @@ http_stored:
 ; the data connection's buffer filled with the next piece of a directory's page
 fill_html:
         lda h_part
-        bne .entries
-        inc h_part
-        ldx #<h_page1           ; its top: where its links start from, its title
-        ldy #>h_page1
-        jsr put_str
+        beq .head
+        cmp #1
+        beq .top
+        cmp #3
+        lbeq .bottom
+        jmp .entry
+.head   inc h_part              ; the answer's first lines, the head, the styles
+        ldx #W_HEAD
+        jsr put_blob
+        jmp fill_set
+.top    inc h_part              ; where the page's links start from, its top, the directory's name
         jsr .path
-        ldx #<h_page2
-        ldy #>h_page2
-        jsr put_str
+        ldx #W_TOP
+        jsr put_blob
         ldx #0
 -       lda npath,x
         beq +
@@ -999,16 +1006,17 @@ fill_html:
         jsr put_str
         lda mode
         beq +
-        ldx #<h_upload
-        ldy #>h_upload
-        jsr put_str
+        ldx #W_DROP
+        jsr put_blob
 +       ldx #<h_table
         ldy #>h_table
         jsr put_str
-        jmp fill_set
-.entries
-        cmp #2
-        lbeq .bottom
+        lda nplen               ; (not in the first directory: the way up)
+        beq +
+        ldx #<h_up
+        ldy #>h_up
+        jsr put_str
++       jmp fill_set
 .entry  lda outn+1              ; room for another row? (one can be 500 bytes)
         cmp #>(DBUF_SIZE - 768)
         lbcs fill_set
@@ -1078,15 +1086,16 @@ fill_html:
         ldy #>t_crlf
         jsr put_str
         jmp .entry
-.bottom ldx #<h_bottom
-        ldy #>h_bottom
-        jsr put_str
+.bottom ldx #W_END              ; the table's end, and the scripts
+        jsr put_blob
         lda mode
         beq +
-        ldx #<h_script
-        ldy #>h_script
+        ldx #W_PUT
+        jsr put_blob
++       ldx #<h_bottom
+        ldy #>h_bottom
         jsr put_str
-+       lda #1
+        lda #1
         sta xdone
         jsr source_close
         jmp fill_set
@@ -1111,6 +1120,58 @@ fill_html:
         bne -
 +       lda #'/'
         jmp put_chr
+
+; a piece of a page that never changes, from behind the module into what is
+; being written: X = which (W_HEAD ...). The DMA copies it.
+!zone
+W_HEAD = 0
+W_TOP  = 4
+W_DROP = 8
+W_END  = 12
+W_PUT  = 16
+put_blob:
+        lda .pieces,x
+        ldy .pieces+1,x
+        sta dl+9                ; (from: the module's place, the 48 KB before the pieces, where it is)
+        tya
+        clc
+        adc #>WEB_AT
+        clc
+        adc modhi
+        sta dl+10
+        lda modbank
+        adc #0
+        sta dl+11
+        lda #0
+        sta dl+1
+        lda .pieces+2,x
+        sta cnt
+        lda .pieces+3,x
+        sta cnt+1
+        lda out
+        ldy out+1
+        jsr ddst_win
+        jsr dma_go
+        clc
+        lda out
+        adc cnt
+        sta out
+        lda out+1
+        adc cnt+1
+        sta out+1
+        clc
+        lda outn
+        adc cnt
+        sta outn
+        lda outn+1
+        adc cnt+1
+        sta outn+1
+        rts
+.pieces !word w_head, w_head_end - w_head
+        !word w_top, w_top_end - w_top
+        !word w_drop, w_drop_end - w_drop
+        !word w_end, w_end_end - w_end
+        !word w_put, w_put_end - w_put
 
 ; A into a link: letters, digits and - . _ ~ as they are, everything else as %xx. X is kept.
 !zone
@@ -1181,45 +1242,17 @@ h_ask:  !text "WWW-Authenticate: Basic realm=", 34, "MEGA65", 34, 13, 10, 0
 h_made: !text "201 Created", 13, 10, "Connection: close", 13, 10, "Content-Length: 0", 13, 10, 13, 10, 0
 h_file: !text "HTTP/1.0 200 OK", 13, 10, "Content-Type: application/octet-stream", 13, 10, "Content-Length: ", 0
 h_end:  !text 13, 10, "Connection: close", 13, 10, 13, 10, 0
-h_page1:
-        !text "HTTP/1.0 200 OK", 13, 10, "Content-Type: text/html", 13, 10, "Cache-Control: no-store", 13, 10
-        !text "Connection: close", 13, 10, 13, 10
-        !text "<!doctype html><meta charset=utf-8><meta name=viewport content='width=device-width'>"
-        !text "<title>MEGA65</title><style>body{font:16px sans-serif;margin:1.5em}a{text-decoration:none}"
-        !text "td{padding:.15em 1em .15em 0}td+td{text-align:right}</style><base href='", 0
-h_page2:
-        !text "'><h3>MEGA65 ", 0
 h_page3:
-        !text "/</h3><p><a href='..'>..</a>", 13, 10, 0
-h_upload:
-        !text "<p><input type=file id=f multiple> or drop files on this page <b id=s></b>", 13, 10, 0
+        !text "/</h1>", 13, 10, 0
 h_table:
         !text "<table>", 13, 10, 0
+h_up:   !text "<tr class=u><td><a href='..'>..</a><td><td>", 13, 10, 0
 h_row1: !text "<tr><td><a href='", 0
 h_row2: !text "'>", 0
 h_row3: !text "</a><td>", 0
 h_row4: !text "<td><button onclick=d(this)>delete</button>", 0
 h_bottom:
-        !text "</table>", 13, 10, 0
-h_script:
-        !text "<script>var f=document.getElementById('f'),s=document.getElementById('s'),b=0;"
-        !text "function p(x,i,n){return new Promise(function(ok,no){var r=new XMLHttpRequest(),"
-        !text "w=x.name+(n>1?' ('+(i+1)+' of '+n+')':'')+': ';s.textContent=w+'0%';"
-        !text "r.open('PUT',encodeURIComponent(x.name));"
-        !text "r.upload.onprogress=function(e){var c=Math.floor(100*e.loaded/e.total);"
-        !text "s.textContent=w+(c<100?c+'%':'writing the last of it')};"
-        !text "r.onload=function(){r.status<300?ok():no(r.responseText)};"
-        !text "r.onerror=function(){no('the connection broke')};r.send(x)})}"
-        !text "async function u(l){if(b)return;b=1;for(var i=0;i<l.length;i++){"
-        !text "try{await p(l[i],i,l.length)}catch(e){alert(l[i].name+': '+e);break}}b=0;location.reload()}"
-        !text "addEventListener('click',function(e){if(b&&e.target.closest('a,button')){e.preventDefault();"
-        !text "e.stopPropagation();alert('One thing at a time: a file is still being stored.')}},true);"
-        !text "onbeforeunload=function(){if(b)return 1};"
-        !text "f.onchange=()=>u(f.files);document.ondragover=e=>e.preventDefault();"
-        !text "document.ondrop=e=>{e.preventDefault();u(e.dataTransfer.files)};"
-        !text "function d(b){var a=b.parentNode.parentNode.querySelector('a');"
-        !text "if(confirm('Delete '+a.textContent+'?'))fetch(a.href,{method:'DELETE'})"
-        !text ".then(r=>r.ok?location.reload():r.text().then(alert))}</script>", 13, 10, 0
+        !text "</script>", 13, 10, 0
 h_wait: !text "HTTP/1.0 503 Busy", 13, 10, "Content-Type: text/html", 13, 10, "Retry-After: 2", 13, 10
         !text "Connection: close", 13, 10, 13, 10, "<meta http-equiv=refresh content=2>"
         !text "<p>The MEGA65 is busy with another transfer. This page asks again by itself.", 13, 10, 0
